@@ -1,0 +1,8 @@
+# mcpbridge + uv/uvx, so `--stdio "uvx mcp-server-fetch"` works out of the box.
+FROM ghcr.io/astral-sh/uv:alpine AS uv
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates libstdc++
+COPY --from=uv /uv /usr/local/bin/uv
+COPY --from=uv /uvx /usr/local/bin/uvx
+COPY target/x86_64-unknown-linux-musl/release/mcpbridge /usr/local/bin/mcpbridge
+ENTRYPOINT ["mcpbridge"]

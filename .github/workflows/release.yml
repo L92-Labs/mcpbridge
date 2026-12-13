@@ -1,0 +1,64 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest,   target: x86_64-unknown-linux-musl,  archive: tar.gz }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, archive: tar.gz }
+          - { os: macos-latest,    target: aarch64-apple-darwin,       archive: tar.gz }
+          - { os: macos-15-intel, target: x86_64-apple-darwin,        archive: tar.gz }
+          - { os: windows-latest,  target: x86_64-pc-windows-msvc,     archive: zip }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: rel-${{ matrix.target }}
+      - name: Install musl tools
+        if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build
+        run: cargo build --release --target ${{ matrix.target }} --locked --bin mcpbridge
+      - name: Package (unix)
+        if: matrix.archive == 'tar.gz'
+        run: |
+          tar czf mcpbridge-${{ matrix.target }}.tar.gz LICENSE -C target/${{ matrix.target }}/release mcpbridge
+      - name: Package (windows)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          Compress-Archive -Path target/${{ matrix.target }}/release/mcpbridge.exe, LICENSE -DestinationPath mcpbridge-${{ matrix.target }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mcpbridge-${{ matrix.target }}
+          path: mcpbridge-${{ matrix.target }}.${{ matrix.archive }}
+          if-no-files-found: error
+
+  publish:
+    needs: build-release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Write checksums
+        run: sha256sum mcpbridge-* > SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            mcpbridge-*
+            SHA256SUMS
+          generate_release_notes: true

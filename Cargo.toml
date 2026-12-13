@@ -1,0 +1,45 @@
+[package]
+name = "mcpbridge"
+version = "0.2.0"
+edition = "2021"
+description = "Rust gateway bridging Model Context Protocol servers over stdio, Streamable HTTP, SSE, and WebSocket"
+license = "MIT"
+repository = "https://github.com/L92-Labs/mcpbridge"
+keywords = ["mcp", "gateway", "stdio", "sse", "streamable-http"]
+categories = ["network-programming", "command-line-utilities"]
+
+[[bin]]
+name = "mcpbridge"
+path = "src/main.rs"
+
+[[bin]]
+name = "mock-mcp-server"
+path = "src/bin/mock_mcp_server.rs"
+
+[dependencies]
+anyhow = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "io-std", "process", "time", "sync", "signal"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+axum = { version = "0.8", features = ["ws"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "stream", "gzip"] }
+eventsource-stream = "0.2"
+uuid = { version = "1", features = ["v4"] }
+json5 = "0.4"
+regex = "1"
+libc = "0.2"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+url = "2"
+
+[dev-dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "json", "stream"] }
+tokio-tungstenite = { version = "0.24", default-features = false, features = ["rustls-tls-webpki-roots", "connect"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"
