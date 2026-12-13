@@ -1,6 +1,6 @@
 [package]
 name = "mcpbridge"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "Rust gateway bridging Model Context Protocol servers over stdio, Streamable HTTP, SSE, and WebSocket"
 license = "MIT"

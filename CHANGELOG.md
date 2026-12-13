@@ -8,6 +8,12 @@ versions follow [SemVer](https://semver.org/).
 
 No changes yet.
 
+## [0.2.1] — 2026-12-13
+
+### Fixed
+
+- Build the static Linux executable separately from Rust host tools so the Alpine container build can compile procedural macros. CI now runs the packaged executable in the final scratch image.
+
 ## [0.2.0] — 2026-10-24
 
 First public release.
