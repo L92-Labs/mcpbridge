@@ -1,7 +1,8 @@
 //! End-to-end tests: spawn the real gateway binary against the real mock
 //! MCP server and speak actual MCP over the wire.
 
-use std::net::TcpListener;
+use std::io::Read;
+use std::net::{TcpListener, TcpStream};
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -40,23 +41,45 @@ impl Gateway {
                 "127.0.0.1",
             ])
             .args(extra)
+            // Keep the input pipe open while Gateway owns the child.
+            .stdin(Stdio::piped())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(Stdio::piped())
             .spawn()
             .expect("spawn gateway");
-        let gw = Gateway { child, port };
+        let mut gw = Gateway { child, port };
         gw.wait_ready();
         gw
     }
 
-    fn wait_ready(&self) {
+    fn wait_ready(&mut self) {
         for _ in 0..100 {
-            if std::net::TcpStream::connect(("127.0.0.1", self.port)).is_ok() {
+            if let Some(status) = self.child.try_wait().expect("check gateway exit status") {
+                self.startup_failure(&format!("gateway exited with {status}"));
+            }
+            if TcpStream::connect(("127.0.0.1", self.port)).is_ok() {
                 return;
             }
             std::thread::sleep(Duration::from_millis(50));
         }
-        panic!("gateway never became ready");
+        let _ = self.child.kill();
+        self.startup_failure("gateway never became ready");
+    }
+
+    fn startup_failure(&mut self, reason: &str) -> ! {
+        let _ = self.child.wait();
+        let mut stderr = Vec::new();
+        self.child
+            .stderr
+            .take()
+            .expect("gateway stderr is piped")
+            .read_to_end(&mut stderr)
+            .expect("read gateway stderr");
+        panic!(
+            "{reason} at 127.0.0.1:{}\n{}",
+            self.port,
+            String::from_utf8_lossy(&stderr)
+        );
     }
 
     fn url(&self, path: &str) -> String {
