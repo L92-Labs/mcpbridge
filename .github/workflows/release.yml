@@ -62,3 +62,12 @@ jobs:
             mcpbridge-*
             SHA256SUMS
           generate_release_notes: true
+
+  image:
+    needs: publish
+    permissions:
+      contents: write
+      packages: write
+    uses: L92-Labs/.github/.github/workflows/release.yml@0eee2dcae2170ab30405ca961f18806b4ba7fc4c
+    with:
+      dockerfile: Dockerfile

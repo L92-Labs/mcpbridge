@@ -9,6 +9,8 @@ Connect a local stdio client to a remote Streamable HTTP or SSE server.
 
 The `mcpbridge` binary supports Supergateway-style flags.
 
+![MCPBridge transport and command options](docs/images/mcpbridge.svg)
+
 ```
 ┌──────────────┐   stdio    ┌────────────────────────────────┐  streamable HTTP / SSE / WS  ┌────────┐
 │ MCP server   │◄──────────►│ mcpbridge                      │◄────────────────────────────►│ clients│
@@ -223,3 +225,7 @@ See [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 [MIT](LICENSE)
+
+## Container releases
+
+Stable release tags such as `v1.2.3` trigger a build of `ghcr.io/l92-labs/mcpbridge:1.2.3`. Check [published versions](https://github.com/L92-Labs/mcpbridge/releases) before pulling an image.
